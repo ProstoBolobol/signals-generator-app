@@ -117,5 +117,11 @@
   <ItemGroup>
     <None Include="App.config" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\signals-core\SignalProcessing.Core\SignalProcessing.Core.csproj">
+      <Project>{f9bdf06e-9ffc-4901-abd2-c2b863fae13a}</Project>
+      <Name>SignalProcessing.Core</Name>
+    </ProjectReference>
+  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
