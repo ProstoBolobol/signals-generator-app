@@ -1,5 +1,4 @@
-﻿
-using Microsoft.Win32;
+﻿using Microsoft.Win32;
 using SignalProcessing.Core;
 using System;
 using System.Collections.Generic;
@@ -27,8 +26,8 @@ namespace SignalGenerator.App
             dataList.Add(data);
 
             var plot = WpfPlot1.Plot.AddScatter(
-                Array.ConvertAll(data.TimeTicks, x => (double)x),
-                Array.ConvertAll(data.Data, x => (double)x));
+                data.TimeTicks,
+                data.Signal);
 
             plottedSignals.Add(plot);
 
@@ -41,17 +40,29 @@ namespace SignalGenerator.App
             double len = double.Parse(
                 lengthField.Text, CultureInfo.InvariantCulture);
 
-            double frequency = double.Parse(
+            float frequency = float.Parse(
                 frequencyField.Text, CultureInfo.InvariantCulture);
 
-            double period = double.Parse(
+            float period = float.Parse(
                 periodField.Text, CultureInfo.InvariantCulture);
 
-            double phase = double.Parse(
+            float phase = float.Parse(
                 phaseField.Text, CultureInfo.InvariantCulture);
 
-            addSignal(Tools.GenerateSinus(
-                phase, period, frequency, len));
+            SineParameters parameters = new SineParameters
+            {
+                Period = period,
+                Phase = phase,
+                Amplitude = 1
+            };
+
+            ISignalGenerator generator =
+                SignalGeneratorFactory.Create(parameters);
+
+            SamplingParameters sampling =
+                new SamplingParameters(frequency, (float)len);
+
+            addSignal(generator.Generate(sampling));
         }
 
         private void Button_Line(object sender, RoutedEventArgs e)
@@ -59,16 +70,28 @@ namespace SignalGenerator.App
             double len = double.Parse(
                 lengthField.Text, CultureInfo.InvariantCulture);
 
-            double frequency = double.Parse(
+            float frequency = float.Parse(
                 frequencyField.Text, CultureInfo.InvariantCulture);
 
-            double k = double.Parse(
+            float k = float.Parse(
                 kField.Text, CultureInfo.InvariantCulture);
 
-            double b = double.Parse(
+            float b = float.Parse(
                 bField.Text, CultureInfo.InvariantCulture);
 
-            addSignal(Tools.GenerateLine(k, b, frequency, len));
+            LineParameters parameters = new LineParameters
+            {
+                K = k,
+                B = b
+            };
+
+            ISignalGenerator generator =
+                SignalGeneratorFactory.Create(parameters);
+
+            SamplingParameters sampling =
+                new SamplingParameters(frequency, (float)len);
+
+            addSignal(generator.Generate(sampling));
         }
 
         private void Button_Noise(object sender, RoutedEventArgs e)
@@ -76,13 +99,24 @@ namespace SignalGenerator.App
             double len = double.Parse(
                 lengthField.Text, CultureInfo.InvariantCulture);
 
-            double frequency = double.Parse(
+            float frequency = float.Parse(
                 frequencyField.Text, CultureInfo.InvariantCulture);
 
             float amplitude = float.Parse(
                 amplitudeField.Text, CultureInfo.InvariantCulture);
 
-            addSignal(Tools.GenerateNoise(amplitude, frequency, len));
+            NoiseParameters parameters = new NoiseParameters
+            {
+                Range = amplitude
+            };
+
+            ISignalGenerator generator =
+                SignalGeneratorFactory.Create(parameters);
+
+            SamplingParameters sampling =
+                new SamplingParameters(frequency, (float)len);
+
+            addSignal(generator.Generate(sampling));
         }
 
         private void Button_Sum(object sender, RoutedEventArgs e)
@@ -150,7 +184,7 @@ namespace SignalGenerator.App
 
                 if (dataList.Count != 0)
                 {
-                    SingleChannelSignalWriter.Write(
+                    SingleChannelSignalWriter.SignalWriter(
                         dataList.Last(), filePath);
                 }
             }
@@ -169,7 +203,7 @@ namespace SignalGenerator.App
                 string filePath = myDialog.FileName;
 
                 addSignal(
-                    SingleChannelSignalReader.Read(filePath));
+                    SingleChannelSignalReader.SignalReader(filePath));
             }
         }
 
@@ -203,20 +237,17 @@ namespace SignalGenerator.App
 
             SingleChannelSignal last = dataList.Last();
 
-            float[] floatData = last.Data;
+            float[] floatData = Array.ConvertAll(
+                last.Signal, x => (float)x);
 
             float[] filtered = OfflineFilter.Filter(
                 floatData, windowSize);
 
-            double[] filteredDouble = filtered
-                .Select(x => (double)x)
-                .ToArray();
-
-            float[] filteredFloat = Array.ConvertAll(
-                filteredDouble, x => (float)x);
+            double[] filteredDouble = Array.ConvertAll(
+                filtered, x => (double)x);
 
             addSignal(new SingleChannelSignal(
-                filteredFloat, last.Frequency));
+                last.Frequency, filteredDouble));
         }
 
         private void Button_OnlineFilter_Click(
@@ -248,7 +279,8 @@ namespace SignalGenerator.App
 
             SingleChannelSignal last = dataList.Last();
 
-            float[] floatData = last.Data;
+            float[] floatData = Array.ConvertAll(
+                last.Signal, x => (float)x);
 
             OnlineFilter filter = new OnlineFilter(windowSize);
 
@@ -266,12 +298,11 @@ namespace SignalGenerator.App
                 result.AddRange(filter.Filter(chunk));
             }
 
-            float[] filteredFloat = result
-                .Select(x => (float)x)
-                .ToArray();
+            double[] filteredDouble = Array.ConvertAll(
+                result.ToArray(), x => (double)x);
 
             addSignal(new SingleChannelSignal(
-                filteredFloat, last.Frequency));
+                last.Frequency, filteredDouble));
         }
     }
 }
