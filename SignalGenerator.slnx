@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../signals-core/SignalProcessing.Core/SignalProcessing.Core.csproj" Id="f9bdf06e-9ffc-4901-abd2-c2b863fae13a" />
+  <Project Path="SignalGenerator.App/SignalGenerator.App.csproj" Id="6119386b-72d9-44d7-a4d7-5768504a8c67" />
+</Solution>
