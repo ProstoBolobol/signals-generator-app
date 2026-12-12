@@ -27,8 +27,8 @@ namespace SignalGenerator.App
             dataList.Add(data);
 
             var plot = WpfPlot1.Plot.AddScatter(
-                data.TimeTicks,
-                data.Signal);
+                Array.ConvertAll(data.TimeTicks, x => (double)x),
+                Array.ConvertAll(data.Data, x => (double)x));
 
             plottedSignals.Add(plot);
 
@@ -87,29 +87,27 @@ namespace SignalGenerator.App
 
         private void Button_Sum(object sender, RoutedEventArgs e)
         {
-            SingleChannelSignal result = Tools.GenerateSum(dataList);
-
-            if (result == null)
+            try
             {
-                MessageBox.Show("Сигналы недопустимые");
-            }
-            else
-            {
+                SingleChannelSignal result = SignalOperations.Sum(dataList);
                 addSignal(result);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Ошибка сложения");
             }
         }
 
         private void Button_Concat(object sender, RoutedEventArgs e)
         {
-            SingleChannelSignal result = Tools.GenerateConcat(dataList);
-
-            if (result == null)
+            try
             {
-                MessageBox.Show("Сигналы недопустимые");
-            }
-            else
-            {
+                SingleChannelSignal result = SignalOperations.Concat(dataList);
                 addSignal(result);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Ошибка объединения");
             }
         }
 
@@ -152,7 +150,7 @@ namespace SignalGenerator.App
 
                 if (dataList.Count != 0)
                 {
-                    SingleChannelSignalWriter.SignalWriter(
+                    SingleChannelSignalWriter.Write(
                         dataList.Last(), filePath);
                 }
             }
@@ -171,7 +169,7 @@ namespace SignalGenerator.App
                 string filePath = myDialog.FileName;
 
                 addSignal(
-                    SingleChannelSignalReader.SignalReader(filePath));
+                    SingleChannelSignalReader.Read(filePath));
             }
         }
 
@@ -205,9 +203,7 @@ namespace SignalGenerator.App
 
             SingleChannelSignal last = dataList.Last();
 
-            float[] floatData = last.Signal
-                .Select(x => (float)x)
-                .ToArray();
+            float[] floatData = last.Data;
 
             float[] filtered = OfflineFilter.Filter(
                 floatData, windowSize);
@@ -216,8 +212,11 @@ namespace SignalGenerator.App
                 .Select(x => (double)x)
                 .ToArray();
 
+            float[] filteredFloat = Array.ConvertAll(
+                filteredDouble, x => (float)x);
+
             addSignal(new SingleChannelSignal(
-                last.Frequency, filteredDouble));
+                filteredFloat, last.Frequency));
         }
 
         private void Button_OnlineFilter_Click(
@@ -249,9 +248,7 @@ namespace SignalGenerator.App
 
             SingleChannelSignal last = dataList.Last();
 
-            float[] floatData = last.Signal
-                .Select(x => (float)x)
-                .ToArray();
+            float[] floatData = last.Data;
 
             OnlineFilter filter = new OnlineFilter(windowSize);
 
@@ -269,12 +266,12 @@ namespace SignalGenerator.App
                 result.AddRange(filter.Filter(chunk));
             }
 
-            double[] filteredDouble = result
-                .Select(x => (double)x)
+            float[] filteredFloat = result
+                .Select(x => (float)x)
                 .ToArray();
 
             addSignal(new SingleChannelSignal(
-                last.Frequency, filteredDouble));
+                filteredFloat, last.Frequency));
         }
     }
 }
