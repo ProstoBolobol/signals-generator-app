@@ -24,9 +24,19 @@ namespace SignalGenerator.App
         private List<ScottPlot.Plottable.ScatterPlot> plottedSignals =
             new List<ScottPlot.Plottable.ScatterPlot>();
 
+        private SignalMarkerRenderer markerRenderer;
+        private ThresholdAnalyzer thresholdAnalyzer;
+
         public MainWindow()
         {
             InitializeComponent();
+
+            markerRenderer = new SignalMarkerRenderer(WpfPlot1);
+
+            thresholdAnalyzer = new ThresholdAnalyzer();
+
+            thresholdAnalyzer.MarkerDetected +=
+                ThresholdAnalyzer_MarkerDetected;
 
             SignalTypeComboBox.ItemsSource =
                 Enum.GetValues(typeof(SignalType));
@@ -37,6 +47,8 @@ namespace SignalGenerator.App
         // Добавление сигнала на график
         private void addSignal(SingleChannelSignal data)
         {
+            markerRenderer.Clear();
+
             dataList.Add(data);
 
             double[] time = Array.ConvertAll(
@@ -254,6 +266,8 @@ namespace SignalGenerator.App
         // Очистка графика
         private void Button_Clear(object sender, RoutedEventArgs e)
         {
+            markerRenderer.Clear();
+
             dataList.Clear();
             plottedSignals.Clear();
 
@@ -266,6 +280,8 @@ namespace SignalGenerator.App
         {
             if (dataList.Count > 0 && plottedSignals.Count > 0)
             {
+                markerRenderer.Clear();
+
                 int lastIndex = plottedSignals.Count - 1;
 
                 WpfPlot1.Plot.Remove(plottedSignals[lastIndex]);
@@ -412,6 +428,46 @@ namespace SignalGenerator.App
 
             addSignal(new SingleChannelSignal(
                 result.ToArray(), last.Frequency));
+        }
+
+        // Обработка обнаруженного маркера
+        private void ThresholdAnalyzer_MarkerDetected(
+            object sender,
+            MarkerDetectedEventArgs e)
+        {
+            markerRenderer.AddMarker(
+                e.Marker,
+                e.Signal.Frequency);
+        }
+
+        // Анализ последнего сигнала
+        private void Button_Analyze_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            if (dataList.Count == 0)
+            {
+                MessageBox.Show("Нет сигналов для анализа");
+                return;
+            }
+
+            if (!TryReadFloat(
+                thresholdField.Text,
+                "Порог",
+                out float threshold))
+                return;
+
+            SingleChannelSignal signal = dataList.Last();
+
+            markerRenderer.Clear();
+
+            SignalAnalysisResult result =
+                thresholdAnalyzer.Analyze(signal, threshold);
+
+            WpfPlot1.Refresh();
+
+            MessageBox.Show(
+                "Найдено пересечений: " + result.Markers.Count);
         }
     }
 }
