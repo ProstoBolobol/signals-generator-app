@@ -210,6 +210,25 @@
                 </GroupBox>
 
                 <!-- Работа с файлами -->
+                <!-- Анализ пересечения порога -->
+                <GroupBox Header="Анализ сигнала"
+          Margin="0,5"
+          Padding="5">
+
+                    <StackPanel>
+
+                        <TextBlock Text="Пороговое значение"/>
+
+                        <TextBox x:Name="thresholdField"
+                 Text="0"
+                 Margin="0,3,0,7"/>
+
+                        <Button Content="Найти пересечения"
+                Height="32"
+                Click="Button_Analyze_Click"/>
+
+                    </StackPanel>
+                </GroupBox>
                 <GroupBox Header="Работа с файлами"
                           Margin="0,5"
                           Padding="5">
