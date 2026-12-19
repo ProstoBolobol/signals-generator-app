@@ -1,5 +1,4 @@
-﻿
-using Microsoft.Win32;
+﻿using Microsoft.Win32;
 using SignalProcessing.Core;
 using System;
 using System.Collections.Generic;
@@ -26,9 +25,13 @@ namespace SignalGenerator.App
         {
             dataList.Add(data);
 
-            var plot = WpfPlot1.Plot.AddScatter(
-                data.TimeTicks,
-                data.Signal);
+            double[] time = Array.ConvertAll(
+                data.TimeTicks, x => (double)x);
+
+            double[] values = Array.ConvertAll(
+                data.Data, x => (double)x);
+
+            var plot = WpfPlot1.Plot.AddScatter(time, values);
 
             plottedSignals.Add(plot);
 
@@ -152,7 +155,7 @@ namespace SignalGenerator.App
 
                 if (dataList.Count != 0)
                 {
-                    SingleChannelSignalWriter.SignalWriter(
+                    SingleChannelSignalWriter.Write(
                         dataList.Last(), filePath);
                 }
             }
@@ -171,7 +174,7 @@ namespace SignalGenerator.App
                 string filePath = myDialog.FileName;
 
                 addSignal(
-                    SingleChannelSignalReader.SignalReader(filePath));
+                    SingleChannelSignalReader.Read(filePath));
             }
         }
 
@@ -205,19 +208,13 @@ namespace SignalGenerator.App
 
             SingleChannelSignal last = dataList.Last();
 
-            float[] floatData = last.Signal
-                .Select(x => (float)x)
-                .ToArray();
+            float[] floatData = last.Data;
 
             float[] filtered = OfflineFilter.Filter(
                 floatData, windowSize);
 
-            double[] filteredDouble = filtered
-                .Select(x => (double)x)
-                .ToArray();
-
             addSignal(new SingleChannelSignal(
-                last.Frequency, filteredDouble));
+                filtered, last.Frequency));
         }
 
         private void Button_OnlineFilter_Click(
@@ -249,9 +246,7 @@ namespace SignalGenerator.App
 
             SingleChannelSignal last = dataList.Last();
 
-            float[] floatData = last.Signal
-                .Select(x => (float)x)
-                .ToArray();
+            float[] floatData = last.Data;
 
             OnlineFilter filter = new OnlineFilter(windowSize);
 
@@ -269,12 +264,8 @@ namespace SignalGenerator.App
                 result.AddRange(filter.Filter(chunk));
             }
 
-            double[] filteredDouble = result
-                .Select(x => (double)x)
-                .ToArray();
-
             addSignal(new SingleChannelSignal(
-                last.Frequency, filteredDouble));
+                result.ToArray(), last.Frequency));
         }
     }
 }
