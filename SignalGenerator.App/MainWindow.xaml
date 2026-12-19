@@ -6,138 +6,230 @@
         xmlns:ScottPlot="clr-namespace:ScottPlot;assembly=ScottPlot.WPF"
         xmlns:local="clr-namespace:SignalGenerator.App"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+        Title="Генератор сигналов"
+        Height="650"
+        Width="1000"
+        MinHeight="550"
+        MinWidth="850">
+
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="360" />
         </Grid.ColumnDefinitions>
 
-        <ScottPlot:WpfPlot x:Name="WpfPlot1" />
-        <DockPanel Grid.Column="1" LastChildFill="False">
-            <StackPanel DockPanel.Dock="Top" Height="50" Orientation="Horizontal">
-                <Label Content="Длина (с):" VerticalAlignment="Top" Margin="10,10,0,0" Height="25" RenderTransformOrigin="0.508,0.293" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" HorizontalAlignment="Center" Padding="5,0,5,5" />
-                <TextBox x:Name="lengthField" TextWrapping="Wrap" VerticalAlignment="Top" Text="2" Margin="10,10,0,0"
-                        Height="20" Width="30" HorizontalAlignment="Center" HorizontalContentAlignment="Center" Padding="0,0,0,1" UseLayoutRounding="False"/>
-                <Label Content="Частота (Гц):" VerticalAlignment="Top" Margin="10,10,0,0" Height="25" RenderTransformOrigin="0.508,0.293" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" HorizontalAlignment="Center" Padding="5,0,5,5" />
-                <TextBox x:Name="frequencyField" TextWrapping="Wrap" VerticalAlignment="Top" Text="200" Margin="10,10,0,0"
-                        Height="20" Width="30" HorizontalAlignment="Center" HorizontalContentAlignment="Center" Padding="0,0,0,1" UseLayoutRounding="False"/>
-            </StackPanel>
-            <StackPanel DockPanel.Dock="Top" Height="50" Orientation="Horizontal">
-                <Button
-                        Content="Sin"
-                        HorizontalAlignment="Left"
-                        Width="50"
-                        Margin="10,10,0,0"
-                        VerticalAlignment="Top"
-                        Click="Button_Sin"/>
-                <Label Content="Период (с):" VerticalAlignment="Top" Margin="10,10,0,0" Height="25" RenderTransformOrigin="0.508,0.293" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" HorizontalAlignment="Center" Padding="5,0,5,5" />
-                <TextBox x:Name="periodField" TextWrapping="Wrap" VerticalAlignment="Top" Text="1" Margin="10,10,0,0"
-                        Height="20" Width="30" HorizontalAlignment="Center" HorizontalContentAlignment="Center" Padding="0,0,0,1" UseLayoutRounding="False"/>
-                <Label Content="Фаза (с):" VerticalAlignment="Top" Margin="10,10,0,0" Height="25" RenderTransformOrigin="0.508,0.293" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" HorizontalAlignment="Center" Padding="5,0,5,5" />
-                <TextBox x:Name="phaseField" TextWrapping="Wrap" VerticalAlignment="Top" Text="2" Margin="10,10,0,0"
-                        Height="20" Width="30" HorizontalAlignment="Center" HorizontalContentAlignment="Center" Padding="0,0,0,1" UseLayoutRounding="False"/>
-            </StackPanel>
-            <StackPanel DockPanel.Dock="Top" Height="50" Orientation="Horizontal">
-                <Button
-                        Content="Прямая"
-                        HorizontalAlignment="Left"
-                        Width="50"
-                        Margin="10,10,0,0"
-                        VerticalAlignment="Top"
-                        Click="Button_Line"/>
-                <Label Content="k:" VerticalAlignment="Top" Margin="10,10,0,0" Height="25" RenderTransformOrigin="0.508,0.293" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" HorizontalAlignment="Center" Padding="5,0,5,5" />
-                <TextBox x:Name="kField" TextWrapping="Wrap" VerticalAlignment="Top" Text="1" Margin="10,10,0,0"
-                        Height="20" Width="30" HorizontalAlignment="Center" HorizontalContentAlignment="Center" Padding="0,0,0,1" UseLayoutRounding="False"/>
-                <Label Content="b:" VerticalAlignment="Top" Margin="10,10,0,0" Height="25" RenderTransformOrigin="0.508,0.293" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" HorizontalAlignment="Center" Padding="5,0,5,5" />
-                <TextBox x:Name="bField" TextWrapping="Wrap" VerticalAlignment="Top" Text="2" Margin="10,10,0,0"
-                        Height="20" Width="30" HorizontalAlignment="Center" HorizontalContentAlignment="Center" Padding="0,0,0,1" UseLayoutRounding="False"/>
-            </StackPanel>
-            <StackPanel DockPanel.Dock="Top" Height="50" Orientation="Horizontal">
-                <Button
-                        Content="Шум"
-                        HorizontalAlignment="Left"
-                        Width="50"
-                        Margin="10,10,0,0"
-                        VerticalAlignment="Top"
-                        Click="Button_Noise"/>
-                <Label Content="Амплитуда:" VerticalAlignment="Top" Margin="10,10,0,0" Height="25" RenderTransformOrigin="0.508,0.293" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" HorizontalAlignment="Center" Padding="5,0,5,5" />
-                <TextBox x:Name="amplitudeField" TextWrapping="Wrap" VerticalAlignment="Top" Text="1" Margin="10,10,0,0"
-                        Height="20" Width="30" HorizontalAlignment="Center" HorizontalContentAlignment="Center" Padding="0,0,0,1" UseLayoutRounding="False"/>
-            </StackPanel>
+        <!-- График -->
+        <ScottPlot:WpfPlot x:Name="WpfPlot1"
+                           Grid.Column="0" />
 
-            <StackPanel DockPanel.Dock="Bottom" Height="50" Orientation="Horizontal">
-                <Button
-                        Content="Сброс"
-                        HorizontalAlignment="Left"
-                        Width="45"
-                        Margin="10,10,0,0"
-                        VerticalAlignment="Top" 
-                        Click="Button_Clear"/>
-                <Button
-                        Content="Удалить"
-                        HorizontalAlignment="Left"
-                        Width="60"
-                        Margin="10,10,0,0"
-                        VerticalAlignment="Top" 
-                        Click="Button_Delete"/>
-                <Button
-                        Content="Загрузить"
-                        HorizontalAlignment="Left"
-                        Width="65"
-                        Margin="10,10,0,0"
-                        VerticalAlignment="Top" 
-                        Click="Button_Reader"/>
-                <Button
-                        Content="Сохранить"
-                        HorizontalAlignment="Left"
-                        Width="70"
-                        Margin="10,10,0,0"
-                        VerticalAlignment="Top" 
-                        Click="Button_Writer" />
-            </StackPanel>
-            <StackPanel DockPanel.Dock="Bottom" Height="40" Orientation="Horizontal">
-                <Button
-            Content="Сумма"
-            HorizontalAlignment="Left"
-            Width="100"
-            Margin="10,0,0,0"
-            VerticalAlignment="Top" 
-            Click="Button_Sum"
-            />
+        <!-- Панель управления -->
+        <ScrollViewer Grid.Column="1"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
 
-                <Button
-            Content="Склейка"
-            HorizontalAlignment="Left"
-            Width="120"
-            Margin="10,0,0,0"
-            VerticalAlignment="Top"
-            Click="Button_Concat"
-            />
-            </StackPanel>
+            <StackPanel Margin="10">
 
-            <StackPanel DockPanel.Dock="Bottom" Height="40" Orientation="Horizontal">
-                <Button
-                    Content="Ф. Офлайн"
-                    HorizontalAlignment="Left"
-                    Width="60"
-                    Margin="10,0,0,0"
-                    VerticalAlignment="Top" 
-                    Click="Button_OfflineFilter_Click"
-                    />
-                <Label Content="Окно (с):" VerticalAlignment="Top" Margin="10,0,0,0" Height="25" RenderTransformOrigin="0.508,0.293" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" HorizontalAlignment="Center" Padding="5,0,5,5" />
-                <TextBox x:Name="filterWindowField" VerticalAlignment="Top" Text="0.2"
-                         Margin="10,0,0,0" Height="20" Width="30"
-                         HorizontalContentAlignment="Center"/>
-                <Button
-                    Content="Ф. Онлайн"
-                    HorizontalAlignment="Left"
-                    Width="60"
-                    Margin="10,0,0,0"
-                    VerticalAlignment="Top"
-                    Click="Button_OnlineFilter_Click"
-                    />
+                <TextBlock Text="Генерация сигнала"
+                           FontSize="18"
+                           FontWeight="Bold"
+                           Margin="0,0,0,10"/>
+
+                <!-- Выбор типа сигнала -->
+                <TextBlock Text="Тип сигнала"
+                           Margin="0,5,0,3"/>
+
+                <ComboBox x:Name="SignalTypeComboBox"
+                          Height="27"
+                          SelectionChanged="SignalTypeComboBox_SelectionChanged"/>
+
+                <!-- Общие параметры -->
+                <GroupBox Header="Общие параметры"
+                          Margin="0,10,0,5"
+                          Padding="5">
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0"
+                                    Margin="3">
+
+                            <TextBlock Text="Частота (Гц)"/>
+
+                            <TextBox x:Name="frequencyField"
+                                     Text="200"
+                                     Margin="0,3,5,0"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1"
+                                    Margin="3">
+
+                            <TextBlock Text="Длительность (с)"/>
+
+                            <TextBox x:Name="lengthField"
+                                     Text="2"
+                                     Margin="0,3,5,0"/>
+                        </StackPanel>
+                    </Grid>
+                </GroupBox>
+
+                <!-- Параметры синусоиды -->
+                <StackPanel x:Name="SinePanel"
+                            Visibility="Visible">
+
+                    <GroupBox Header="Параметры синусоиды"
+                              Margin="0,5"
+                              Padding="5">
+
+                        <StackPanel>
+                            <TextBlock Text="Период (с)"/>
+
+                            <TextBox x:Name="periodField"
+                                     Text="1"
+                                     Margin="0,3,0,7"/>
+
+                            <TextBlock Text="Фаза (с)"/>
+
+                            <TextBox x:Name="phaseField"
+                                     Text="0"
+                                     Margin="0,3,0,7"/>
+
+                            <TextBlock Text="Амплитуда"/>
+
+                            <TextBox x:Name="amplitudeField"
+                                     Text="1"
+                                     Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </GroupBox>
+                </StackPanel>
+
+                <!-- Параметры прямой -->
+                <StackPanel x:Name="LinePanel"
+                            Visibility="Collapsed">
+
+                    <GroupBox Header="Параметры прямой"
+                              Margin="0,5"
+                              Padding="5">
+
+                        <StackPanel>
+                            <TextBlock Text="Коэффициент K"/>
+
+                            <TextBox x:Name="kField"
+                                     Text="1"
+                                     Margin="0,3,0,7"/>
+
+                            <TextBlock Text="Коэффициент B"/>
+
+                            <TextBox x:Name="bField"
+                                     Text="2"
+                                     Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </GroupBox>
+                </StackPanel>
+
+                <!-- Параметры шума -->
+                <StackPanel x:Name="NoisePanel"
+                            Visibility="Collapsed">
+
+                    <GroupBox Header="Параметры шума"
+                              Margin="0,5"
+                              Padding="5">
+
+                        <StackPanel>
+                            <TextBlock Text="Размах R"/>
+
+                            <TextBox x:Name="rangeField"
+                                     Text="1"
+                                     Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </GroupBox>
+                </StackPanel>
+
+                <!-- Генерация -->
+                <Button Content="Сгенерировать"
+                        Height="32"
+                        Margin="0,10,0,10"
+                        Click="Button_Generate_Click"/>
+
+                <!-- Операции над сигналами -->
+                <GroupBox Header="Операции над сигналами"
+                          Margin="0,5"
+                          Padding="5">
+
+                    <UniformGrid Columns="2">
+
+                        <Button Content="Сумма"
+                                Margin="3"
+                                Height="30"
+                                Click="Button_Sum"/>
+
+                        <Button Content="Склейка"
+                                Margin="3"
+                                Height="30"
+                                Click="Button_Concat"/>
+
+                        <Button Content="Удалить"
+                                Margin="3"
+                                Height="30"
+                                Click="Button_Delete"/>
+
+                        <Button Content="Сброс"
+                                Margin="3"
+                                Height="30"
+                                Click="Button_Clear"/>
+
+                    </UniformGrid>
+                </GroupBox>
+
+                <!-- Фильтрация -->
+                <GroupBox Header="Фильтрация"
+                          Margin="0,5"
+                          Padding="5">
+
+                    <StackPanel>
+
+                        <TextBlock Text="Размер окна (отсчёты)"/>
+
+                        <TextBox x:Name="filterWindowField"
+                                 Text="5"
+                                 Margin="0,3,0,7"/>
+
+                        <Button Content="Офлайн-фильтр"
+                                Height="30"
+                                Margin="0,2"
+                                Click="Button_OfflineFilter_Click"/>
+
+                        <Button Content="Онлайн-фильтр"
+                                Height="30"
+                                Margin="0,2"
+                                Click="Button_OnlineFilter_Click"/>
+
+                    </StackPanel>
+                </GroupBox>
+
+                <!-- Работа с файлами -->
+                <GroupBox Header="Работа с файлами"
+                          Margin="0,5"
+                          Padding="5">
+
+                    <UniformGrid Columns="2">
+
+                        <Button Content="Загрузить"
+                                Height="30"
+                                Margin="3"
+                                Click="Button_Reader"/>
+
+                        <Button Content="Сохранить"
+                                Height="30"
+                                Margin="3"
+                                Click="Button_Writer"/>
+
+                    </UniformGrid>
+                </GroupBox>
+
             </StackPanel>
-        </DockPanel>
+        </ScrollViewer>
     </Grid>
 </Window>
