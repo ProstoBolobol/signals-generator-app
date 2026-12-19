@@ -5,9 +5,17 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 
 namespace SignalGenerator.App
 {
+    public enum SignalType
+    {
+        Sine,
+        Line,
+        Noise
+    }
+
     public partial class MainWindow : Window
     {
         private List<SingleChannelSignal> dataList =
@@ -19,8 +27,14 @@ namespace SignalGenerator.App
         public MainWindow()
         {
             InitializeComponent();
+
+            SignalTypeComboBox.ItemsSource =
+                Enum.GetValues(typeof(SignalType));
+
+            SignalTypeComboBox.SelectedIndex = 0;
         }
 
+        // Добавление сигнала на график
         private void addSignal(SingleChannelSignal data)
         {
             dataList.Add(data);
@@ -39,58 +53,177 @@ namespace SignalGenerator.App
             WpfPlot1.Refresh();
         }
 
-        private void Button_Sin(object sender, RoutedEventArgs e)
+        // Проверка и чтение числовых значений
+        private bool TryReadFloat(
+            string text,
+            string fieldName,
+            out float value)
         {
-            double len = double.Parse(
-                lengthField.Text, CultureInfo.InvariantCulture);
+            if (!float.TryParse(
+                text,
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out value)
+                || float.IsNaN(value)
+                || float.IsInfinity(value))
+            {
+                MessageBox.Show(
+                    "Введите корректное число в поле «" +
+                    fieldName + "».",
+                    "Ошибка");
 
-            double frequency = double.Parse(
-                frequencyField.Text, CultureInfo.InvariantCulture);
+                return false;
+            }
 
-            double period = double.Parse(
-                periodField.Text, CultureInfo.InvariantCulture);
-
-            double phase = double.Parse(
-                phaseField.Text, CultureInfo.InvariantCulture);
-
-            addSignal(Tools.GenerateSinus(
-                phase, period, frequency, len));
+            return true;
         }
 
-        private void Button_Line(object sender, RoutedEventArgs e)
+        // Переключение панелей параметров
+        private void SignalTypeComboBox_SelectionChanged(
+            object sender,
+            SelectionChangedEventArgs e)
         {
-            double len = double.Parse(
-                lengthField.Text, CultureInfo.InvariantCulture);
+            if (SignalTypeComboBox.SelectedItem == null)
+                return;
 
-            double frequency = double.Parse(
-                frequencyField.Text, CultureInfo.InvariantCulture);
+            SignalType type =
+                (SignalType)SignalTypeComboBox.SelectedItem;
 
-            double k = double.Parse(
-                kField.Text, CultureInfo.InvariantCulture);
+            SinePanel.Visibility =
+                type == SignalType.Sine
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
 
-            double b = double.Parse(
-                bField.Text, CultureInfo.InvariantCulture);
+            LinePanel.Visibility =
+                type == SignalType.Line
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
 
-            addSignal(Tools.GenerateLine(k, b, frequency, len));
+            NoisePanel.Visibility =
+                type == SignalType.Noise
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
         }
 
-        private void Button_Noise(object sender, RoutedEventArgs e)
+        // Чтение параметров выбранного генератора
+        private GeneratorParameters ReadParameters(SignalType type)
         {
-            double len = double.Parse(
-                lengthField.Text, CultureInfo.InvariantCulture);
+            switch (type)
+            {
+                case SignalType.Sine:
 
-            double frequency = double.Parse(
-                frequencyField.Text, CultureInfo.InvariantCulture);
+                    if (!TryReadFloat(
+                        periodField.Text, "Период", out float period))
+                        return null;
 
-            float amplitude = float.Parse(
-                amplitudeField.Text, CultureInfo.InvariantCulture);
+                    if (!TryReadFloat(
+                        phaseField.Text, "Фаза", out float phase))
+                        return null;
 
-            addSignal(Tools.GenerateNoise(amplitude, frequency, len));
+                    if (!TryReadFloat(
+                        amplitudeField.Text, "Амплитуда", out float amplitude))
+                        return null;
+
+                    return new SineParameters
+                    {
+                        Period = period,
+                        Phase = phase,
+                        Amplitude = amplitude
+                    };
+
+                case SignalType.Line:
+
+                    if (!TryReadFloat(
+                        kField.Text, "K", out float k))
+                        return null;
+
+                    if (!TryReadFloat(
+                        bField.Text, "B", out float b))
+                        return null;
+
+                    return new LineParameters
+                    {
+                        K = k,
+                        B = b
+                    };
+
+                case SignalType.Noise:
+
+                    if (!TryReadFloat(
+                        rangeField.Text, "Размах шума", out float range))
+                        return null;
+
+                    return new NoiseParameters
+                    {
+                        Range = range
+                    };
+
+                default:
+
+                    MessageBox.Show("Неизвестный тип сигнала");
+
+                    return null;
+            }
         }
 
+        // Генерация сигнала через фабрику
+        private void Button_Generate_Click(
+            object sender, RoutedEventArgs e)
+        {
+            if (SignalTypeComboBox.SelectedItem == null)
+                return;
+
+            if (!TryReadFloat(
+                frequencyField.Text,
+                "Частота квантования",
+                out float samplingRate))
+                return;
+
+            if (!TryReadFloat(
+                lengthField.Text,
+                "Длительность",
+                out float duration))
+                return;
+
+            SignalType selectedType =
+                (SignalType)SignalTypeComboBox.SelectedItem;
+
+            GeneratorParameters parameters =
+                ReadParameters(selectedType);
+
+            if (parameters == null)
+                return;
+
+            try
+            {
+                ISignalGenerator generator =
+                    SignalGeneratorFactory.Create(parameters);
+
+                SingleChannelSignal signal = generator.Generate(
+                    new SamplingParameters(samplingRate, duration));
+
+                addSignal(signal);
+            }
+            catch (ArgumentOutOfRangeException ex)
+            {
+                MessageBox.Show(
+                    "Некорректное значение параметра: " +
+                    ex.ParamName,
+                    "Ошибка генерации");
+            }
+            catch (NotSupportedException ex)
+            {
+                MessageBox.Show(
+                    ex.Message,
+                    "Ошибка генерации");
+            }
+        }
+
+        // Сложение сигналов
         private void Button_Sum(object sender, RoutedEventArgs e)
         {
-            SingleChannelSignal result = Tools.GenerateSum(dataList);
+            SingleChannelSignal result =
+                Tools.GenerateSum(dataList);
 
             if (result == null)
             {
@@ -102,9 +235,11 @@ namespace SignalGenerator.App
             }
         }
 
+        // Склеивание сигналов
         private void Button_Concat(object sender, RoutedEventArgs e)
         {
-            SingleChannelSignal result = Tools.GenerateConcat(dataList);
+            SingleChannelSignal result =
+                Tools.GenerateConcat(dataList);
 
             if (result == null)
             {
@@ -116,6 +251,7 @@ namespace SignalGenerator.App
             }
         }
 
+        // Очистка графика
         private void Button_Clear(object sender, RoutedEventArgs e)
         {
             dataList.Clear();
@@ -125,6 +261,7 @@ namespace SignalGenerator.App
             WpfPlot1.Refresh();
         }
 
+        // Удаление последнего сигнала
         private void Button_Delete(object sender, RoutedEventArgs e)
         {
             if (dataList.Count > 0 && plottedSignals.Count > 0)
@@ -141,6 +278,7 @@ namespace SignalGenerator.App
             }
         }
 
+        // Сохранение сигнала
         private void Button_Writer(object sender, RoutedEventArgs e)
         {
             SaveFileDialog saveFileDialog = new SaveFileDialog();
@@ -161,6 +299,7 @@ namespace SignalGenerator.App
             }
         }
 
+        // Загрузка сигнала
         private void Button_Reader(object sender, RoutedEventArgs e)
         {
             OpenFileDialog myDialog = new OpenFileDialog();
@@ -178,6 +317,7 @@ namespace SignalGenerator.App
             }
         }
 
+        // Офлайн-фильтрация
         private void Button_OfflineFilter_Click(
             object sender, RoutedEventArgs e)
         {
@@ -191,10 +331,13 @@ namespace SignalGenerator.App
                 filterWindowField.Text,
                 NumberStyles.Float,
                 CultureInfo.InvariantCulture,
-                out double rawWindow))
+                out double rawWindow)
+                || double.IsNaN(rawWindow)
+                || double.IsInfinity(rawWindow))
             {
                 MessageBox.Show(
-                    "Введите корректное число в поле «Окно»", "Ошибка");
+                    "Введите корректное число в поле «Окно»",
+                    "Ошибка");
                 return;
             }
 
@@ -208,15 +351,14 @@ namespace SignalGenerator.App
 
             SingleChannelSignal last = dataList.Last();
 
-            float[] floatData = last.Data;
-
             float[] filtered = OfflineFilter.Filter(
-                floatData, windowSize);
+                last.Data, windowSize);
 
             addSignal(new SingleChannelSignal(
                 filtered, last.Frequency));
         }
 
+        // Онлайн-фильтрация
         private void Button_OnlineFilter_Click(
             object sender, RoutedEventArgs e)
         {
@@ -230,10 +372,13 @@ namespace SignalGenerator.App
                 filterWindowField.Text,
                 NumberStyles.Float,
                 CultureInfo.InvariantCulture,
-                out double rawWindow))
+                out double rawWindow)
+                || double.IsNaN(rawWindow)
+                || double.IsInfinity(rawWindow))
             {
                 MessageBox.Show(
-                    "Введите корректное число в поле «Окно»", "Ошибка");
+                    "Введите корректное число в поле «Окно»",
+                    "Ошибка");
                 return;
             }
 
@@ -250,7 +395,8 @@ namespace SignalGenerator.App
 
             OnlineFilter filter = new OnlineFilter(windowSize);
 
-            List<float> result = new List<float>(floatData.Length);
+            List<float> result =
+                new List<float>(floatData.Length);
 
             for (int start = 0;
                  start < floatData.Length;
